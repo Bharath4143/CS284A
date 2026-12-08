@@ -1,0 +1,4 @@
+model,inputs,epochs run,best epoch,validation AUPRC,minutes
+M1b CNN openness,openness,11,6,0.3634,4.9
+M4 CNN sequence,sequence,17,12,0.1061,6.2
+M5 CNN sequence+openness,both,13,8,0.3833,5.9

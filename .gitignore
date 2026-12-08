@@ -1,0 +1,5 @@
+__pycache__/
+.ipynb_checkpoints/
+# full-scale downloads (~5 GB) used only by src/train_demo_models.py and src/jund_project_full.ipynb
+data_full/
+alphagenome_env/

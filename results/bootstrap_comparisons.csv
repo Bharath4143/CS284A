@@ -1,0 +1,12 @@
+"group (R3, mean of 6 cell types)",A,B,AUPRC A,AUPRC B,A − B,95% CI of A − B,A reliably better?
+all bins,M5 CNN sequence+openness,M1b CNN openness,0.32,0.321,-0.001,"[-0.009, 0.007]",False
+open bins only,M5 CNN sequence+openness,M1b CNN openness,0.649,0.567,0.082,"[0.071, 0.093]",True
+cell-specific bins,M5 CNN sequence+openness,M1b CNN openness,0.215,0.252,-0.037,"[-0.045, -0.030]",False
+all bins,M5b fusion M1b+M4,M1b CNN openness,0.344,0.321,0.023,"[0.016, 0.031]",True
+open bins only,M5b fusion M1b+M4,M1b CNN openness,0.608,0.567,0.041,"[0.032, 0.051]",True
+cell-specific bins,M5b fusion M1b+M4,M1b CNN openness,0.211,0.252,-0.041,"[-0.048, -0.035]",False
+all bins,M1b CNN openness,M1 openness,0.321,0.302,0.019,"[0.014, 0.024]",True
+open bins only,M2 openness+motif,M1 openness,0.586,0.53,0.056,"[0.049, 0.063]",True
+all bins,M5 CNN sequence+openness,M4 CNN sequence,0.32,0.083,0.237,"[0.230, 0.245]",True
+all bins,M5 CNN sequence+openness,M3 other-cells average,0.32,0.147,0.173,"[0.163, 0.181]",True
+cell-specific bins,M5 CNN sequence+openness,M3 other-cells average,0.215,0.026,0.189,"[0.181, 0.196]",True
