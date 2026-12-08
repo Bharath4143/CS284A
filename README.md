@@ -13,7 +13,6 @@ pip install -r requirements.txt
 jupyter notebook project.ipynb
 ```
 
-`project.ipynb` takes about 15 seconds on a CPU and doesn't need a GPU or any downloads.
 
 ## Files
 
