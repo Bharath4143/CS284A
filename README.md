@@ -2,7 +2,7 @@
 
 The protein JUND binds DNA at places that differ between cell types, mostly where the DNA is **open** and contains JUND's word `TGA(C/G)TCA`. Using public ENCODE data for six human cell types, we train models on five cell types and test them on the sixth, on chromosomes they never saw. We ask how much of the prediction comes from DNA openness and how much from reading the DNA letters. The model ladder runs from logistic regressions on openness (M1, M2) to CNNs on openness (M1b), on sequence (M4) and on both (M5), plus a fusion of M1b and M4 (M5b).
 
-**Main finding:** in a new cell type, openness carries most of the signal. Among open regions, the DNA letters add clearly and reliably (M5 vs M1b: +0.08 AUPRC on open bins, 95% CI [0.071, 0.093]). The sequence CNN rediscovers JUND's motif on its own.
+**Main finding:** in a new cell type, openness carries most of the signal. Among open regions, the DNA letters add clearly and reliably (M5 vs M1b: +0.085 AUPRC on open bins, 95% CI [0.074, 0.097]). The sequence CNN rediscovers JUND's motif on its own.
 
 ## Quick start
 
@@ -32,9 +32,10 @@ jupyter notebook project.ipynb      # or: jupyter nbconvert --to notebook --exec
 | `models/full_test_metrics.csv` | AUPRC, AUROC and recall at 10/25/50% FDR of every demo model on the full HepG2 test set (all of chromosomes 8 and 21, about 3.4 million pairs). |
 | `results/all_results.csv` | Full-run results: every model × split (R1, R2, six R3 rounds) × bin group, with AUPRC, AUROC, recall at FDR and prevalence. |
 | `results/seed_results.csv` | Full-run AUPRC of each CNN for each of its 3 training seeds. |
+| `results/alphagenome_chr21.csv` | Full-run AUPRC of AlphaGenome (M6, reference only) and our R2 models on the chromosome-21 test pairs of each cell type. |
 | `results/bootstrap_comparisons.csv` | Full-run model comparisons with 95% block-bootstrap intervals (1,000 resamples of 1-Mb genome blocks). |
 | `src/jund_project_full.ipynb` | The full analysis: downloads the data, builds the whole-genome dataset, trains all models on all splits (72 CNNs), evaluates, bootstraps and interprets them (about 6.5 h on a GPU). |
-| `src/jund_project_full_executed.ipynb` | The same full analysis with all cell outputs from the final run (tables, figures, training logs; AlphaGenome M6 was skipped in this run because no API key was set). |
+| `src/jund_project_full_executed.ipynb` | The same full analysis with all cell outputs from the final run (tables, figures, training logs); its AlphaGenome (M6) scores use predictions fetched beforehand with `src/alphagenome_predict.py`. |
 | `src/jund_project_full.py` | The same full analysis exported as a plain Python script. |
 | `src/train_demo_models.py` | Offline script that re-runs the full pipeline for the HepG2-held-out split only, saves the models in `models/`, and exports the sample data in `data/` (about 25 min on a GPU). |
 | `src/jund_models.py` | Model definition and helper functions (inputs, strand averaging, features, motif scan, mutagenesis, metrics) imported by `project.ipynb`. |
@@ -53,7 +54,7 @@ Each CNN is trained with one seed; the full run averages three. The demo models 
 | Full HepG2 test set, all bins | M1 | M1b | M2 | M4 | M5 | M5b |
 |---|---|---|---|---|---|---|
 | Demo models (1 seed) | 0.278 | 0.309 | 0.336 | 0.170 | 0.407 | 0.392 |
-| Full run (mean of 3 seeds) | 0.278 | 0.317 | 0.336 | 0.179 | 0.412 | 0.404 |
+| Full run (3 seeds averaged) | 0.278 | 0.315 | 0.336 | 0.179 | 0.412 | 0.401 |
 
 To rebuild them, download the data with `src/jund_project_full.ipynb` (or let the script download it), then run:
 
