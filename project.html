@@ -7796,14 +7796,15 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8eec11a6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5f589925">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="Bound-or-Just-Open?">Bound or Just Open?<a class="anchor-link" href="#Bound-or-Just-Open?">¶</a></h1><h2 id="Predicting-where-the-transcription-factor-JUND-binds-DNA-in-a-cell-type-a-model-has-never-seen">Predicting where the transcription factor JUND binds DNA in a cell type a model has never seen<a class="anchor-link" href="#Predicting-where-the-transcription-factor-JUND-binds-DNA-in-a-cell-type-a-model-has-never-seen">¶</a></h2><p><strong>The question.</strong> Every cell has the same DNA, but the protein <strong>JUND</strong> binds different places in different cell types. It mostly binds where (1) the DNA is <strong>open</strong> (unpacked, measured by DNase-seq) in that cell, and (2) the DNA contains a <strong>word JUND likes</strong>, roughly <code>TGA(C/G)TCA</code>. We train models on some cell types and test them on a cell type they have never seen, and ask: <strong>how much of the prediction comes from knowing which DNA is open, and how much does reading the DNA letters add?</strong></p>
-<p><strong>What this notebook does (runs in well under a minute on a CPU).</strong> The full analysis (<code>src/jund_project_full.ipynb</code>) uses the whole genome in six cell types, trains 72 CNNs, and takes about 6.5 hours on a GPU. Here we load models that were trained offline (<code>src/train_demo_models.py</code>) on the hardest setting, <strong>R3</strong>:</p>
+<h1 id="Predicting-JUND-binding-in-an-unseen-cell-type">Predicting JUND binding in an unseen cell type<a class="anchor-link" href="#Predicting-JUND-binding-in-an-unseen-cell-type">¶</a></h1><p>CS 184A/284A final project, Group 10.</p>
+<p>JUND is a transcription factor that binds different places in the genome in different cell types. It mostly binds where the DNA is open (accessible, measured with DNase-seq) and contains its motif <code>TGA(C/G)TCA</code>. Our question: if we train on some cell types and predict in a new one, how much of the prediction comes from openness and how much from the DNA sequence?</p>
+<p>The full analysis is in <code>src/jund_project_full.ipynb</code> (whole genome, 6 cell types, 72 CNNs, about 6.5 hours on a GPU). That notebook doesn't save the models, so we retrained one split offline with <code>src/train_demo_models.py</code>:</p>
 <table>
 <thead>
 <tr>
@@ -7819,19 +7820,19 @@ a.anchor-link {
 <td>GM12878, K562, H1, HeLa-S3, MCF-7</td>
 </tr>
 <tr>
-<td>validation (early stopping)</td>
+<td>validation</td>
 <td>9</td>
 <td>same five</td>
 </tr>
 <tr>
-<td><strong>test</strong></td>
-<td><strong>8 and 21</strong></td>
-<td><strong>HepG2</strong> (liver; never seen in training)</td>
+<td>test</td>
+<td>8 and 21</td>
+<td>HepG2</td>
 </tr>
 </tbody>
 </table>
-<p>and use them on a small sample of chromosome-21 windows in HepG2 (<code>data/</code>), plus the saved result tables of the full run (<code>results/</code>).</p>
-<p><strong>The model ladder</strong> (each rung adds one ingredient):</p>
+<p>This notebook loads those models, runs them on a small chr21 sample from HepG2 (<code>data/</code>), and then shows the saved results from the full run (<code>results/</code>). It takes about 15 seconds on a CPU.</p>
+<p>Models:</p>
 <table>
 <thead>
 <tr>
@@ -7848,7 +7849,7 @@ a.anchor-link {
 </tr>
 <tr>
 <td>M1 openness</td>
-<td>4 summary numbers of openness</td>
+<td>4 openness features</td>
 <td>logistic regression</td>
 </tr>
 <tr>
@@ -7863,12 +7864,12 @@ a.anchor-link {
 </tr>
 <tr>
 <td>M1b CNN openness</td>
-<td>openness along 1,000 letters</td>
+<td>openness over the 1,000 bp window</td>
 <td>CNN</td>
 </tr>
 <tr>
 <td>M4 CNN sequence</td>
-<td>the 1,000 DNA letters</td>
+<td>1,000 bp of sequence</td>
 <td>CNN</td>
 </tr>
 <tr>
@@ -7878,7 +7879,7 @@ a.anchor-link {
 </tr>
 <tr>
 <td>M5b fusion</td>
-<td>M1b and M4 combined by a logistic regression</td>
+<td>M1b and M4 combined with logistic regression</td>
 <td>fusion</td>
 </tr>
 </tbody>
@@ -7887,7 +7888,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=70f6373f">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dc6de88e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7897,7 +7898,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=2594b946">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=ac720961">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7929,17 +7930,17 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=76137054">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8708fe37">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="1.1-Load-the-trained-models">1.1 Load the trained models<a class="anchor-link" href="#1.1-Load-the-trained-models">¶</a></h3><p>Three CNNs (PyTorch weights) and the small linear models, stored as plain numbers in JSON.</p>
+<h3 id="1.1-Load-the-trained-models">1.1 Load the trained models<a class="anchor-link" href="#1.1-Load-the-trained-models">¶</a></h3><p>Three CNNs (PyTorch state dicts) and the linear models. We saved the logistic regression coefficients as JSON so scikit-learn isn't needed here.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=79de9d4e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e73b5ff8">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8038,18 +8039,18 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=50e94d81">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4118ac3d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="1.2-Load-the-sample-data">1.2 Load the sample data<a class="anchor-link" href="#1.2-Load-the-sample-data">¶</a></h3><p><code>data/demo_examples.npz</code> holds 2,000 windows from <strong>chromosome 21 in HepG2</strong>, i.e. DNA and a cell type that none of the models saw during training. Each example is the 1,000 DNA letters around a 200-letter bin, the HepG2 openness along the window (in 10-letter steps), and the true label from HepG2's JUND ChIP-seq.</p>
-<p>The sample is <strong>enriched</strong>: about a third bound, a third open-but-unbound (the hard cases), and a third ordinary closed DNA. In the real chromosome under 1% of bins are bound, so scores on this sample are higher than real-world scores; we show the full-test-set numbers next to them.</p>
+<h3 id="1.2-Load-the-sample-data">1.2 Load the sample data<a class="anchor-link" href="#1.2-Load-the-sample-data">¶</a></h3><p><code>data/demo_examples.npz</code> has 2,000 windows from chr21 in HepG2, so both the DNA and the cell type are new to the models. Each example has the 1,000 bp around a 200-bp bin, the HepG2 DNase signal over that window (in 10-bp steps), and the HepG2 label.</p>
+<p>We oversampled bound and open sites so the sample isn't almost all negatives: roughly a third bound, a third open but unbound, and a third closed. In the real data under 1% of bins are bound, so AUPRC on this sample is a lot higher than on the real test set. We show the full test set numbers next to it below.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=764e5fb2">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d08d7b07">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8127,17 +8128,17 @@ real bound fraction on chr21 in HepG2 (all bins): 0.91%
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c2adbefc">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=96da9f69">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>One bound, open window that contains JUND's word: the letters of the bin, and the HepG2 openness along the whole window.</p>
+<p>Example of a bound HepG2 window that is open and has a JUND motif.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1ada6b2e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e8b6e81e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8190,17 +8191,17 @@ JUND word in window: 'TGACTCA' at position 537
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cdc16f97">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e207175c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="2.-Predictions-from-every-model">2. Predictions from every model<a class="anchor-link" href="#2.-Predictions-from-every-model">¶</a></h2><p>All eight models score the same 2,000 HepG2 windows. Each CNN averages its prediction over both DNA strands.</p>
+<h2 id="2.-Predictions">2. Predictions<a class="anchor-link" href="#2.-Predictions">¶</a></h2><p>Score the 2,000 windows with all 8 models. CNN predictions are averaged over both strands.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f624e2c1">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f7d79c85">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8239,7 +8240,7 @@ JUND word in window: 'TGACTCA' at position 537
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>all predictions in 5.0 s
+<pre>all predictions in 4.7 s
 M5b fusion weights: openness 1.13, sequence 0.78
 </pre>
 </div>
@@ -8247,17 +8248,17 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7b757dd4">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=efae69b4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="2.1-How-good-are-they?">2.1 How good are they?<a class="anchor-link" href="#2.1-How-good-are-they?">¶</a></h3><p><strong>AUPRC</strong> (area under the precision–recall curve) is the main score: random guessing scores the bound fraction (<em>prevalence</em>). Left: this enriched sample, overall and among <strong>open</strong> windows only. Right: the same saved models on the <strong>full</strong> HepG2 test set (every bin of chromosomes 8 and 21, ≈ 0.5% bound), computed offline by <code>src/train_demo_models.py</code>.</p>
+<h3 id="2.1-AUPRC">2.1 AUPRC<a class="anchor-link" href="#2.1-AUPRC">¶</a></h3><p>Random guessing gives an AUPRC equal to the fraction of bound examples (prevalence). The first two columns are on our sample (all windows, and open windows only). The other columns are the same models on the whole HepG2 test set (every bin on chr8 and chr21, about 0.9% bound), computed in <code>src/train_demo_models.py</code>.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ef0700ff">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=379961d7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8274,7 +8275,7 @@ M5b fusion weights: openness 1.13, sequence 0.78
 <span class="n">table</span> <span class="o">=</span> <span class="n">sample_table</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">full</span><span class="p">)</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">scores</span><span class="p">)]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
 <span class="n">prevalence</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"sample: all"</span><span class="p">:</span> <span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="s2">"sample: open only"</span><span class="p">:</span> <span class="n">y</span><span class="p">[</span><span class="n">is_open</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()}</span>
 <span class="n">display</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"prevalence (= AUPRC of random guessing):"</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">prevalence</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"prevalence (AUPRC of random guessing):"</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">prevalence</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
       <span class="s2">"| full test:"</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"models/full_test_metrics.csv"</span><span class="p">)</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"group"</span><span class="p">)[</span><span class="s2">"prevalence"</span><span class="p">]</span><span class="o">.</span><span class="n">first</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
 </pre></div>
 </div>
@@ -8386,13 +8387,13 @@ M5b fusion weights: openness 1.13, sequence 0.78
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>prevalence (= AUPRC of random guessing): {'sample: all': 0.35, 'sample: open only': 0.34} | full test: {'all bins': 0.0086, 'cell-specific bins': 0.0068, 'open bins only': 0.2351}
+<pre>prevalence (AUPRC of random guessing): {'sample: all': 0.35, 'sample: open only': 0.34} | full test: {'all bins': 0.0086, 'cell-specific bins': 0.0068, 'open bins only': 0.2351}
 </pre>
 </div>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=9b9549eb">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a429a9f0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8430,34 +8431,32 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cbb0fc3f">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=de35acba">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Reading the results.</strong> Trust the right-hand (full test) columns for the real level of performance; the sample is for illustration.</p>
-<ul>
-<li><strong>Openness does most of the work.</strong> M1, which sees only four openness numbers, scores about 30× above random on the full test set (0.28 vs 0.009); the openness-only CNN (M1b) does a bit better.</li>
-<li><strong>DNA letters alone are weak in a new cell type</strong> (M4 is the weakest real model on the full test set). The letters are the same in every cell type, so M4 cannot tell which of the many <code>TGA(C/G)TCA</code> words are used in HepG2. On the enriched sample M4 looks much better, because there it mostly has to tell bound sites from ordinary closed DNA, which looks different even from the letters alone: a reminder of why the evaluation must use all bins at their real frequency.</li>
-<li><strong>Among open windows, the letters matter.</strong> Here openness can no longer separate bound from unbound easily, and the models that read DNA (M2, M5, M5b) pull ahead of the openness-only models (M1, M1b).</li>
-<li><strong>HepG2 is a favourable case for M5.</strong> Here M5 beats M1b on all bins too (0.41 vs 0.31). Averaged over all six held-out cell types (Section 6) that overall advantage disappears, while the advantage on open bins remains.</li>
-</ul>
+<p>The full test set columns show the real performance; the sample is mainly for the plots.</p>
+<p>Openness does most of the work. M1 only uses four openness features and still gets 0.28 AUPRC on the full test set, compared with 0.009 for random. M1b is a bit better.</p>
+<p>M4 (sequence only) is the weakest model on the full test set. The sequence is the same in every cell type, so M4 can't know which motif sites are actually used in HepG2. It looks much better on the sample because there it mostly has to separate bound sites from closed DNA, which is easier. This is why we evaluate on all bins.</p>
+<p>Within open windows, the models that see sequence (M2, M5, M5b) do better than the ones that only see openness (M1, M1b).</p>
+<p>HepG2 happens to be a good cell type for M5: here it beats M1b on all bins (0.41 vs 0.31). Averaged over all six cell types (section 6) this difference goes away, but the gain on open bins stays.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dbae1b9e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f6024503">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3.-A-stretch-of-the-genome">3. A stretch of the genome<a class="anchor-link" href="#3.-A-stretch-of-the-genome">¶</a></h2><p>60,000 letters of chromosome 21. Top rows: openness in all six cell types (green) with JUND-bound bins (red). Bottom rows: the three CNNs' predictions for <strong>HepG2</strong>, scored bin by bin (a new 200-letter bin every 50 letters), against the true HepG2 bound bins.</p>
+<h2 id="3.-Example-region">3. Example region<a class="anchor-link" href="#3.-Example-region">¶</a></h2><p>A 60 kb region of chr21. The top six rows show the DNase signal (green) and JUND-bound bins (red) in each cell type. The bottom three rows are the CNN predictions in HepG2 for every bin (50 bp stride), with the true HepG2 bound bins shaded.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bacab7d4">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=97a1749f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8525,34 +8524,28 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=93f07209">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1cad3f60">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Things to notice:</p>
-<ul>
-<li>JUND sites are mostly <strong>cell-type specific</strong>: H1 is open almost everywhere here but has no JUND site, and HeLa-S3 has sites that HepG2 lacks.</li>
-<li><strong>M1b</strong> (openness only) rises on every HepG2 open peak, but its signal is broad and it nearly misses the weakly open site near 54 kb.</li>
-<li><strong>M5</strong> (letters + openness) gives sharp, confident peaks on all five HepG2 sites, including the one at 54 kb, with a few false alarms (e.g. near 2 kb and 8 kb).</li>
-<li><strong>M4</strong> (letters only) gives the same answer in every cell type and is high in many places HepG2 does not use, so on its own it cannot follow cell-type differences.</li>
-</ul>
+<p>JUND binding is mostly cell-type specific here too. H1 is open over most of the region but has no JUND peaks, and HeLa-S3 has peaks that HepG2 doesn't. M1b goes up at every open peak in HepG2, but the signal is broad and it almost misses the weakly open site near 54 kb. M5 gives sharper peaks at all five HepG2 sites, including the one at 54 kb, with a few false positives (around 2 kb and 8 kb). M4 gives the same prediction for every cell type, so it is high in a lot of places where HepG2 has no binding.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9be9ff41">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=be060d73">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="4.-Where-the-main-model-works-well-and-where-it-fails">4. Where the main model works well and where it fails<a class="anchor-link" href="#4.-Where-the-main-model-works-well-and-where-it-fails">¶</a></h2><p>We take M5 (sequence + openness) and look at its most confident <strong>correct</strong> calls, its most confident <strong>false positives</strong> (high score, not bound), and its worst <strong>false negatives</strong> (bound, low score). For each window: is it open in HepG2, how open, does it contain JUND's word, and is it bound in any training cell type?</p>
+<h2 id="4.-Error-analysis-for-M5">4. Error analysis for M5<a class="anchor-link" href="#4.-Error-analysis-for-M5">¶</a></h2><p>We look at M5's top true positives, its highest-scoring false positives and its lowest-scoring false negatives. For each window we show whether it is open in HepG2, the peak DNase value, whether it contains the JUND motif, and whether the bin is bound in any of the training cell types.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5e5f6a02">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=45aaf8cb">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8865,7 +8858,7 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8bdb233b">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=fc0cf133">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8953,33 +8946,30 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c0f0cf15">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=578837af">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>What the errors say.</strong></p>
-<ul>
-<li><strong>Works well</strong> on sites with a clear JUND word and some openness: its most confident correct calls all contain the word, and true positives carry the word 3× more often than unbound windows (53% vs 18%). They are also often bound in a training cell type (54% vs 8%), i.e. the shared sites are easiest.</li>
-<li><strong>False positives</strong> are almost all <strong>open</strong> in HepG2 (92%), but only a minority contain JUND's word (38%) or are bound in any training cell type (23%): the model over-trusts openness. These are open regions used by <em>other</em> proteins, which the inputs cannot tell apart from JUND sites.</li>
-<li><strong>False negatives</strong> are mostly <strong>not open</strong> in the HepG2 DNase data (only 15% are inside a DNase peak, with near-zero openness): binding that the openness input simply does not show (weak or missed DNase signal, indirect binding through a partner protein, or noise in the peak calls). Without openness, the model has little reason to call them.</li>
-</ul>
+<p>M5 does well on sites that have the JUND motif and some openness. All of its top true positives contain the motif, and true positives have the motif much more often than unbound windows (53% vs 18%). They are also more often bound in a training cell type (54% vs 8%), so sites that are shared across cell types are easier.</p>
+<p>Most false positives (92%) are open in HepG2, but only 38% have the motif and 23% are bound in a training cell type. So the model relies heavily on openness and calls open regions that are probably bound by other factors.</p>
+<p>Most false negatives are not open in HepG2 (only 15% overlap a DNase peak). These could be sites with weak DNase signal, indirect binding through a partner protein, or noise in the peak calls. Without an openness signal there isn't much for the model to go on.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=08410134">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=93debf28">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="5.-What-did-the-sequence-model-learn?-(in-silico-mutagenesis)">5. What did the sequence model learn? (in-silico mutagenesis)<a class="anchor-link" href="#5.-What-did-the-sequence-model-learn?-(in-silico-mutagenesis)">¶</a></h2><p>For M4's most confident correct HepG2 prediction, we change every letter to each of the other three (≈3,000 mutated windows), predict them all, and record how much the score drops. JUND's own motif from the JASPAR database is shown for comparison.</p>
+<h2 id="5.-In-silico-mutagenesis">5. In-silico mutagenesis<a class="anchor-link" href="#5.-In-silico-mutagenesis">¶</a></h2><p>For M4's top correct HepG2 prediction we mutate every position to each of the other 3 bases (about 3,000 sequences) and measure how much the predicted logit drops. The JASPAR JUND motif is shown on the right for comparison.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=65391b1a">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3c3c131f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9037,7 +9027,7 @@ M5b fusion weights: openness 1.13, sequence 0.78
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>mutagenesis of 1 window in 2.4 s; most important 10 letters: ATGAGTCATC  (JUND word nearby: True)
+<pre>mutagenesis of 1 window in 2.5 s; most important 10 letters: ATGAGTCATC  (JUND word nearby: True)
 </pre>
 </div>
 </div>
@@ -9050,34 +9040,34 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3d497fc4">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=db392c51">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>The letters the model relies on spell JUND's own word <code>TGA(C/G)TCA</code>, although nobody told the model about it: it learnt the motif from the data. (In the full run this holds for 60 of the 60 top HepG2 predictions, for both M4 and M5.)</p>
+<p>The important positions spell the JUND motif <code>TGA(C/G)TCA</code>, even though the model was never given the motif. In the full run this held for all 60 of the top HepG2 predictions, for both M4 and M5.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=35a970d2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1d8b3949">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="6.-Results-of-the-full-analysis-(all-six-held-out-cell-types)">6. Results of the full analysis (all six held-out cell types)<a class="anchor-link" href="#6.-Results-of-the-full-analysis-(all-six-held-out-cell-types)">¶</a></h2><p>These tables come from the full run (<code>src/jund_project_full.ipynb</code>, saved in <code>results/</code>): every model trained with 3 seeds on every split.</p>
+<h2 id="6.-Results-from-the-full-run">6. Results from the full run<a class="anchor-link" href="#6.-Results-from-the-full-run">¶</a></h2><p>These are loaded from <code>results/</code> (saved by <code>src/jund_project_full.ipynb</code>). Every CNN was trained with 3 seeds on each split:</p>
 <ul>
-<li><strong>R1</strong>: random bins (HW-style, neighbours of test bins are in training);</li>
-<li><strong>R2</strong>: new chromosomes (8, 21), same cell types;</li>
-<li><strong>R3</strong>: new chromosomes <strong>and</strong> a new cell type, repeated with each of the 6 cell types held out.</li>
+<li>R1: random bins</li>
+<li>R2: held-out chromosomes (8 and 21)</li>
+<li>R3: held-out chromosomes and a held-out cell type, repeated for each of the 6 cell types</li>
 </ul>
-<h3 id="6.1-Hypothesis-1:-stricter-splits-lower-the-score">6.1 Hypothesis 1: stricter splits lower the score<a class="anchor-link" href="#6.1-Hypothesis-1:-stricter-splits-lower-the-score">¶</a></h3>
+<h3 id="6.1-H1:-AUPRC-across-splits-(all-bins)">6.1 H1: AUPRC across splits (all bins)<a class="anchor-link" href="#6.1-H1:-AUPRC-across-splits-(all-bins)">¶</a></h3>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5d835e58">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=919f7185">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9178,17 +9168,17 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=80615b4e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8efb060f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="6.2-Hypothesis-2:-openness-vs.-sequence-in-a-new-cell-type-(R3,-mean-AUPRC-over-6-held-out-cell-types)">6.2 Hypothesis 2: openness vs. sequence in a new cell type (R3, mean AUPRC over 6 held-out cell types)<a class="anchor-link" href="#6.2-Hypothesis-2:-openness-vs.-sequence-in-a-new-cell-type-(R3,-mean-AUPRC-over-6-held-out-cell-types)">¶</a></h3>
+<h3 id="6.2-H2:-R3-AUPRC-by-bin-group-(mean-over-the-6-held-out-cell-types)">6.2 H2: R3 AUPRC by bin group (mean over the 6 held-out cell types)<a class="anchor-link" href="#6.2-H2:-R3-AUPRC-by-bin-group-(mean-over-the-6-held-out-cell-types)">¶</a></h3>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=19746420">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=07910e2c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9308,17 +9298,17 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f11a713b">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=48f72beb">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="6.3-Are-the-differences-real?-Block-bootstrap-95%25-intervals-(1,000-resamples-of-1-Mb-genome-blocks)">6.3 Are the differences real? Block-bootstrap 95% intervals (1,000 resamples of 1-Mb genome blocks)<a class="anchor-link" href="#6.3-Are-the-differences-real?-Block-bootstrap-95%25-intervals-(1,000-resamples-of-1-Mb-genome-blocks)">¶</a></h3>
+<h3 id="6.3-Bootstrap-comparisons">6.3 Bootstrap comparisons<a class="anchor-link" href="#6.3-Bootstrap-comparisons">¶</a></h3><p>95% intervals from 1,000 resamples of 1 Mb genome blocks.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=228065d3">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=74ca0fa6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9497,17 +9487,17 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fbfb679e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=091d91df">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="6.4-A-reference-point:-AlphaGenome-(M6)">6.4 A reference point: AlphaGenome (M6)<a class="anchor-link" href="#6.4-A-reference-point:-AlphaGenome-(M6)">¶</a></h3><p>AlphaGenome, a large pretrained model from Google DeepMind, predicts JUND ChIP-seq directly from DNA for cell types it was trained on. We fetched its predictions for chromosome 21 (<code>src/alphagenome_predict.py</code>) and scored them on the R2 test pairs. It is <strong>not a fair competitor</strong>: it was very likely trained on these same ENCODE experiments, on all chromosomes, and it cannot be used on a cell type it has never seen (R3).</p>
+<h3 id="6.4-AlphaGenome-(M6)">6.4 AlphaGenome (M6)<a class="anchor-link" href="#6.4-AlphaGenome-(M6)">¶</a></h3><p>We got AlphaGenome's JUND ChIP-seq predictions for chr21 with <code>src/alphagenome_predict.py</code> and scored them on the R2 test pairs. This isn't a fair comparison: AlphaGenome was most likely trained on these ENCODE experiments, and it can only predict for cell types it was trained on, so it can't be used for R3.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=b29c4981">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=462907be">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9638,25 +9628,25 @@ M5b fusion weights: openness 1.13, sequence 0.78
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ddbcf4db">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6d41cbdf">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="7.-Conclusions">7. Conclusions<a class="anchor-link" href="#7.-Conclusions">¶</a></h2><ol>
-<li><strong>Stricter splits lower the score</strong> (Hypothesis 1): random splits overstate performance. For the CNNs the biggest drop comes when the cell type is new (R2 → R3), e.g. M5b 0.413 → 0.340.</li>
-<li><strong>In a new cell type, openness carries most of the signal</strong> (Hypothesis 2). Across all bins, adding DNA letters to openness inside one CNN (M5) does <em>not</em> beat the openness-only CNN (M1b): difference +0.002, 95% CI [−0.006, 0.009]. Combining the two CNNs after training (M5b) does help (+0.022, CI [0.014, 0.029]).</li>
-<li><strong>Among open DNA, the letters clearly matter</strong>: M5 beats M1b by +0.085 AUPRC (CI [0.074, 0.097]), and simply adding JUND's known motif score (M2) to the openness model already gains +0.056.</li>
-<li><strong>Copying other cell types (M3) is not enough</strong>: most JUND sites are cell-type specific, and M5 beats M3 by +0.17 overall and +0.19 on cell-specific sites.</li>
-<li><strong>A large pretrained model is far ahead where it applies</strong>: AlphaGenome scores 0.61 AUPRC on chromosome 21 against 0.40 for our best model, but only for cell types it was trained on.</li>
-<li><strong>Results vary by cell type</strong>: in HepG2 (the demo above) M5 clearly beats the openness-only CNN on all bins, while the 6-cell average shows no overall gain, so a single held-out cell type can be misleading.</li>
-<li><strong>The models learn real biology</strong> (Hypothesis 3): the sequence CNN rediscovers JUND's <code>TGA(C/G)TCA</code> word, and in-silico mutagenesis puts it at the heart of the top predictions.</li>
-</ol>
+<h2 id="7.-Summary">7. Summary<a class="anchor-link" href="#7.-Summary">¶</a></h2><ul>
+<li>H1: scores drop as the split gets stricter. For the CNNs the largest drop is from R2 to R3 (new cell type), e.g. M5b goes from 0.413 to 0.340.</li>
+<li>H2: in a new cell type most of the signal comes from openness. On all bins M5 is no better than M1b (+0.002, 95% CI [-0.006, 0.009]). Combining M1b and M4 after training (M5b) helps a little (+0.022, CI [0.014, 0.029]).</li>
+<li>On open bins sequence clearly helps: M5 is +0.085 over M1b (CI [0.074, 0.097]), and adding the motif score to M1 gives +0.056.</li>
+<li>Copying labels from the other cell types (M3) doesn't work well because most sites are cell-type specific. M5 beats it by 0.17 on all bins and 0.19 on cell-specific bins.</li>
+<li>AlphaGenome gets 0.61 AUPRC on chr21 vs 0.40 for M5b, but only for cell types it has seen.</li>
+<li>Results depend a lot on which cell type is held out. In HepG2 M5 beats M1b on all bins, but not on average.</li>
+<li>H3: the sequence CNN learns the JUND motif, and mutagenesis shows it drives the top predictions.</li>
+</ul>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e2af7fa3">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f022a8b4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

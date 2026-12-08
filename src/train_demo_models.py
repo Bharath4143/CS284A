@@ -1,28 +1,18 @@
-"""Train the demo models offline and export the small files that project.ipynb needs.
+"""Train the models used in project.ipynb and save a small data sample.
 
-The full analysis (src/jund_project_full.ipynb) trains 72 CNNs and takes about 6.5 hours, and it
-does not save any models. This script re-runs exactly the same data pipeline and model code (the
-notebook cells are copied below, marked "notebook cell N") but trains only ONE round of the main
-experiment, R3 with HepG2 held out:
+jund_project_full.ipynb doesn't save its models, so this script reruns the same pipeline
+(the notebook cells are copied below) for one R3 split only:
+  train: chr1-22, X except 8, 9, 21 in GM12878, K562, H1, HeLa-S3, MCF-7
+  valid: chr9 (same cell types)
+  test:  chr8 and chr21 in HepG2
 
-    train: chromosomes 1-22 + X except 8, 9, 21, in GM12878, K562, H1, HeLa-S3, MCF-7
-    valid: chromosome 9 (same five cell types), used for early stopping and for the M5b fusion
-    test : chromosomes 8 and 21 in HepG2, a cell type the models never saw
+It trains M1, M2, M1b, M4, M5 (one seed) and M5b, scores the full test set and writes
+models/*.pt, models/linear_models.json, models/training_log.csv, models/full_test_metrics.csv,
+data/demo_examples.npz and data/demo_region.npz.
 
-It fits M1, M2 (logistic regressions), M1b, M4, M5 (CNNs, one seed each) and M5b (fusion of M1b and
-M4), scores the full test set, and writes:
-
-    models/m1b_cnn_openness.pt, models/m4_cnn_sequence.pt, models/m5_cnn_sequence_openness.pt
-    models/linear_models.json        M0 rate, M1/M2 logistic regressions, M5b fusion weights
-    models/training_log.csv          epochs, best epoch, validation AUPRC per CNN
-    models/full_test_metrics.csv     every model scored on the full HepG2 test set (chr8 + chr21)
-    data/demo_examples.npz           ~2,000 chr21 HepG2 test windows (DNA + openness + labels)
-    data/demo_region.npz             one 60-kb stretch of chr21 with openness in all six cell types
-
-Needs about 15 GB of RAM, a GPU, pyBigWig, and the ~5 GB of downloaded data (it downloads anything
-missing on first use, like the notebook does). Run from the repository root:
-
-    python src/train_demo_models.py --data-dir /path/to/data
+Needs ~15 GB RAM, a GPU and the full data (~5 GB, downloaded if missing). Takes ~25 min.
+Run from the repo root:
+    python src/train_demo_models.py --data-dir data_full
 """
 import argparse
 import json
@@ -32,7 +22,7 @@ parser.add_argument("--data-dir", default="data_full", help="folder with (or for
 parser.add_argument("--out-dir", default=".", help="repository root: models/ and data/ are written here")
 args = parser.parse_args()
 
-# ---- notebook cell 5 ----
+# notebook cell 5
 import gzip
 import os
 import re
@@ -58,10 +48,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import average_precision_score, roc_auc_score, precision_recall_curve
 
-# ---- notebook cell 7, adapted: where the full data lives ----
+# notebook cell 7 (data folder comes from the command line)
 DATA_DIR = Path(args.data_dir)
 
-# ---- notebook cell 9 ----
+# notebook cell 9
 CELL_TYPES = ["GM12878", "K562", "HepG2", "H1", "HeLa-S3", "MCF-7"]
 # GM12878 = immune B cells, K562 = blood cancer, HepG2 = liver cancer,
 # H1 = embryonic stem cells, HeLa-S3 = cervical cancer, MCF-7 = breast cancer
@@ -71,13 +61,13 @@ TEST_CHROMS = ["chr8", "chr21"]
 VALID_CHROMS = ["chr9"]
 TRAIN_CHROMS = [c for c in ALL_CHROMS if c not in TEST_CHROMS + VALID_CHROMS]
 
-# ---- notebook cell 11 ----
+# notebook cell 11
 BIN_SIZE = 200            # letters per bin
 BIN_STRIDE = 50           # a new bin starts every 50 letters, so neighbouring bins overlap
 WINDOW_SIZE = 1000        # letters the model sees around each bin
 DNASE_RESOLUTION = 10     # openness is stored in steps of 10 letters
 
-# ---- notebook cell 13 ----
+# notebook cell 13
 NEGATIVES_PER_POSITIVE = 10   # unbound training examples kept per bound example
 N_FILTERS = 128               # CNN filters per layer
 BATCH_SIZE = 256              # each batch is half bound, half unbound
@@ -89,7 +79,7 @@ M5_LEARNING_RATE = 3e-4       # the sequence+openness CNN peaked after 1-3 epoch
 N_VALIDATION_PAIRS = 300_000  # validation examples scored after each epoch (about 1,500 of them bound)
 N_SEEDS = 3                   # every CNN is trained with 3 seeds; its test score is the average of the 3
 
-# ---- notebook cell 15 ----
+# notebook cell 15
 N_BOOTSTRAP = 1000
 R1_TEST_SHARE = 0.025             # R1 scores a random 2.5% of bins (see the introduction)
 BOOTSTRAP_BLOCK_SIZE = 1_000_000  # resample the genome in 1-million-letter blocks
@@ -106,7 +96,7 @@ else:
     DEVICE = torch.device("cpu")
 print("Running on:", DEVICE)
 
-# ---- notebook cell 18 ----
+# notebook cell 18
 # High-confidence JUND peaks -> "bound" labels
 JUND_IDR_PEAKS = {
     "GM12878": ["ENCFF873DJD", "ENCFF023QWA"],
@@ -126,7 +116,7 @@ JUND_RELAXED_PEAKS = {
     "MCF-7":   ["ENCFF207SFL"],
 }
 
-# ---- notebook cell 20 ----
+# notebook cell 20
 DNASE_SIGNAL = {          # bigWig, "read-depth normalized signal", ~0.6-0.75 GB each
     "GM12878": "ENCFF743ULW",
     "K562":    "ENCFF413AHU",
@@ -144,7 +134,7 @@ DNASE_PEAKS = {
     "MCF-7":   "ENCFF835KCG",
 }
 
-# ---- notebook cell 22 ----
+# notebook cell 22
 def download(url, path):
     # Download url to path, unless we already have it.
     path = Path(path)
@@ -164,7 +154,7 @@ def encode_file(accession, extension="bed.gz"):
     url = f"https://www.encodeproject.org/files/{accession}/@@download/{accession}.{extension}"
     return download(url, DATA_DIR / "encode" / f"{accession}.{extension}")
 
-# ---- notebook cell 24 ----
+# notebook cell 24
 start_time = time.time()
 
 for cell in CELL_TYPES:
@@ -187,7 +177,7 @@ JASPAR_FILE = download("https://jaspar.elixir.no/download/data/2024/CORE/JASPAR2
 total_mb = sum(f.stat().st_size for f in DATA_DIR.rglob("*") if f.is_file()) / 1e6
 print(f"Data ready: {total_mb:.0f} MB in {DATA_DIR}  ({time.time() - start_time:.0f} s)")
 
-# ---- notebook cell 26 ----
+# notebook cell 26
 LETTER_TO_CODE = np.full(256, 4, dtype=np.uint8)       # anything unexpected becomes N (4)
 for code_number, letter in enumerate("ACGT"):
     LETTER_TO_CODE[ord(letter)] = code_number
@@ -199,7 +189,7 @@ def read_chromosome(path):
     letters = b"".join(raw.split(b"\n")[1:])           # drop the ">chr21" header line, join the rest
     return LETTER_TO_CODE[np.frombuffer(letters, dtype=np.uint8)]
 
-# ---- notebook cell 28 ----
+# notebook cell 28
 chrom_length = pd.read_csv(CHROM_SIZES_FILE, sep="\t", header=None, index_col=0)[1].to_dict()
 
 ALIGN = 1000
@@ -219,7 +209,7 @@ for chrom in ALL_CHROMS:
     genome[chrom_offset[chrom]: chrom_offset[chrom] + len(letters)] = letters
 print(f"genome array: {len(genome):,} letters ({len(genome) / 1e9:.1f} GB) in {time.time() - start_time:.0f} s")
 
-# ---- notebook cell 31 ----
+# notebook cell 31
 def read_peaks(paths, with_signal=False):
     columns = [0, 1, 2, 6] if with_signal else [0, 1, 2]
     names = ["chrom", "start", "end", "signal"] if with_signal else ["chrom", "start", "end"]
@@ -227,14 +217,14 @@ def read_peaks(paths, with_signal=False):
     table = pd.concat(tables, ignore_index=True)
     return table[table["chrom"].isin(ALL_CHROMS)].reset_index(drop=True)
 
-# ---- notebook cell 32 ----
+# notebook cell 32
 jund_peaks = {c: read_peaks([encode_file(a) for a in JUND_IDR_PEAKS[c]]) for c in CELL_TYPES}
 jund_relaxed = {c: read_peaks([encode_file(a) for a in JUND_RELAXED_PEAKS[c]]) for c in CELL_TYPES}
 dnase_peaks = {c: read_peaks([encode_file(DNASE_PEAKS[c])], with_signal=True) for c in CELL_TYPES}
 blacklist = read_peaks([BLACKLIST_FILE])
 
 
-# ---- notebook cell 37 ----
+# notebook cell 37
 def bins_overlapping(starts, ends, n_bins):
     # True for every grid bin that overlaps at least one interval [start, end).
     first_bin = np.maximum((starts - BIN_SIZE) // BIN_STRIDE + 1, 0)
@@ -245,7 +235,7 @@ def bins_overlapping(starts, ends, n_bins):
     np.add.at(counter, last_bin[valid] + 1, -1)
     return np.cumsum(counter[:n_bins]) > 0
 
-# ---- notebook cell 41 ----
+# notebook cell 41
 bin_chrom_parts, bin_start_parts, label_parts, open_parts = [], [], [], []
 start_time = time.time()
 
@@ -278,7 +268,7 @@ for chrom_index, chrom in enumerate(ALL_CHROMS):
     label_parts.append(labels[keep])
     open_parts.append(is_open[keep])
 
-# ---- notebook cell 43 ----
+# notebook cell 43
 bin_chrom_id = np.concatenate(bin_chrom_parts)
 bin_start = np.concatenate(bin_start_parts)
 chrom_offset_by_id = np.array([chrom_offset[c] for c in ALL_CHROMS], dtype=np.int64)
@@ -292,7 +282,7 @@ def chrom_mask(chroms):
     # True for bins on the given chromosomes.
     return np.isin(bin_chrom_id, [ALL_CHROMS.index(c) for c in chroms])
 
-# ---- notebook cell 51 ----
+# notebook cell 51
 dnase_track = np.zeros((len(CELL_TYPES), len(genome) // DNASE_RESOLUTION), dtype=np.float16)
 start_time = time.time()
 
@@ -320,7 +310,7 @@ for j, cell in enumerate(CELL_TYPES):
 print("openness track shape (cell types, 10-letter steps):", dnase_track.shape)
 pd.Series(typical_signal, name="typical open-region signal (divided out)").round(3).to_frame()
 
-# ---- notebook cell 55 ----
+# notebook cell 55
 N_CHANNELS = {"sequence": 4, "openness": 1, "both": 5}
 
 def make_inputs(bin_ids, cell_ids, inputs="both"):
@@ -338,7 +328,7 @@ def make_inputs(bin_ids, cell_ids, inputs="both"):
         parts.append(openness.repeat_interleave(DNASE_RESOLUTION, dim=1).unsqueeze(1))   # (batch, 1, 1000)
     return torch.cat(parts, dim=1)
 
-# ---- notebook cell 57 ----
+# notebook cell 57
 def reverse_complement(x):
     if x.shape[1] == 1:                              # openness only: just read backwards
         return x.flip(dims=[2])
@@ -351,7 +341,7 @@ def to_letters(window):
     # Turn a one-hot window back into a string (for printing).
     return "".join("ACGT"[c] for c in window[:4].argmax(0).cpu().numpy())
 
-# ---- notebook cell 61 ----
+# notebook cell 61
 def all_pairs(bin_mask, cells):
     # All (bin, cell type) pairs for the chosen bins and cell types, without ambiguous ones (used for test sets).
     bin_ids = np.where(bin_mask)[0]
@@ -362,7 +352,7 @@ def all_pairs(bin_mask, cells):
     keep = labels >= 0
     return {"bin": pair_bins[keep], "cell": pair_cells[keep], "y": labels[keep].astype(np.float32)}
 
-# ---- notebook cells 63 + 65, reduced to the single split this script trains ----
+# notebook cells 63 + 65, only the HepG2 split
 is_train_chrom = chrom_mask(TRAIN_CHROMS)
 is_valid_chrom = chrom_mask(VALID_CHROMS)
 is_test_chrom = chrom_mask(TEST_CHROMS)
@@ -375,7 +365,7 @@ SPLITS = {f"R3 held-out {HELD_OUT}": dict(
     test_cell=HELD_OUT, training_cells=[c for c in CELL_TYPES if c != HELD_OUT])}
 
 
-# ---- notebook cell 67 ----
+# notebook cell 67
 def label_counts(bin_mask, cells):
     labels = bin_labels[bin_mask][:, [CELL_TYPES.index(c) for c in cells]]
     return int((labels >= 0).sum()), int((labels == 1).sum())
@@ -388,7 +378,7 @@ for name, split in SPLITS.items():
                        "test pairs": len(split["test"]["y"]), "test bound": int(split["test"]["y"].sum()),
                        "test bound %": round(100 * split["test"]["y"].mean(), 3)}
 
-# ---- notebook cell 70 ----
+# notebook cell 70
 def random_pairs(bin_mask, cells, n, seed=SEED):
     # n random (bin, cell type) pairs from the chosen bins and cell types, without ambiguous ones.
     local_rng = np.random.default_rng(seed)
@@ -420,7 +410,7 @@ def training_sample(bin_mask, cells, seed=SEED):
     pair_bins, pair_cells = unique_pairs // len(CELL_TYPES), unique_pairs % len(CELL_TYPES)
     return {"bin": pair_bins, "cell": pair_cells, "y": bin_labels[pair_bins, pair_cells].astype(np.float32)}
 
-# ---- notebook cell 75 ----
+# notebook cell 75
 def read_jaspar(path):
     motifs, current_id, current_name, rows = {}, None, None, []
     for line in Path(path).read_text().splitlines():
@@ -438,7 +428,7 @@ print(f"JASPAR motifs loaded: {len(JASPAR)}")
 
 JUND_MOTIF_ID = "MA0491.3"     # notebook cell 77: JUND's main motif TGA(C/G)TCA
 
-# ---- notebook cell 79 ----
+# notebook cell 79
 jund_counts = JASPAR[JUND_MOTIF_ID][1]
 jund_probabilities = (jund_counts + 0.25) / (jund_counts + 0.25).sum(0)
 JUND_PWM = np.log2(jund_probabilities / 0.25)
@@ -448,7 +438,7 @@ print("consensus (best letter at each position):", "".join("ACGT"[i] for i in JU
 
 STRONG_MOTIF = 0.8 * JUND_PWM.max(0).sum()     # notebook cell 83: at least 80% of the best possible score
 
-# ---- notebook cell 81 ----
+# notebook cell 81
 def in_chunks(n, size):
     # Yield index arrays [0..size), [size..2*size), ... covering range(n).
     for first in range(0, n, size):
@@ -469,7 +459,7 @@ start_time = time.time()
 bin_motif_score = best_motif_score(np.arange(len(bin_chrom_id)), JUND_PWM)
 print(f"motif score computed for {len(bin_motif_score):,} bins in {time.time() - start_time:.0f} s")
 
-# ---- notebook cell 86 ----
+# notebook cell 86
 def dnase_features(pairs, chunk=200_000):
     out = []
     for idx in in_chunks(len(pairs["y"]), chunk):
@@ -483,17 +473,17 @@ def dnase_features(pairs, chunk=200_000):
 def openness_and_motif_features(pairs):
     return np.column_stack([dnase_features(pairs), bin_motif_score[pairs["bin"]]])
 
-# ---- notebook cell 88 ----
+# notebook cell 88
 def fit_logistic_regression(features, labels):
     model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced"))
     return model.fit(features, labels)
 
-# ---- notebook cell 90 ----
+# notebook cell 90
 def other_cells_average(pairs, training_cells):
     columns = [CELL_TYPES.index(c) for c in training_cells]
     return (bin_labels[pairs["bin"]][:, columns] == 1).mean(axis=1)
 
-# ---- notebook cell 93 ----
+# notebook cell 93
 class BindingCNN(nn.Module):
     def __init__(self, n_input_channels, n_filters=N_FILTERS):
         super().__init__()
@@ -514,7 +504,7 @@ class BindingCNN(nn.Module):
 for name, inputs in [("M1b", "openness"), ("M4", "sequence"), ("M5", "both")]:
     print(f"{name}: {sum(p.numel() for p in BindingCNN(N_CHANNELS[inputs]).parameters()):,} parameters")
 
-# ---- notebook cell 95 ----
+# notebook cell 95
 @torch.no_grad()
 def predict_windows(model, bin_ids, cell_ids, inputs, chunk=1024):   # 1024 windows ≈ 0.5 GB per layer output; larger chunks used >20 GB RAM
     model.eval()
@@ -533,7 +523,7 @@ def predict_cnn(model, pairs, inputs):
         return per_bin[position_in_unique]
     return predict_windows(model, pairs["bin"], pairs["cell"], inputs)
 
-# ---- notebook cell 97 ----
+# notebook cell 97
 def train_cnn(train_pairs, valid_pairs, inputs, seed=SEED):
     torch.manual_seed(seed)
     local_rng = np.random.default_rng(seed)
@@ -573,7 +563,7 @@ def train_cnn(train_pairs, valid_pairs, inputs, seed=SEED):
     model.load_state_dict(best_weights)
     return model, history
 
-# ---- notebook cell 111 ----
+# notebook cell 111
 def curve_from_sorted(sorted_scores, sorted_labels, sorted_weights=None):
     # Precision, recall and false-positive rate at every distinct score (scores sorted high -> low).
     w = np.ones(len(sorted_labels)) if sorted_weights is None else sorted_weights
@@ -616,9 +606,7 @@ assert abs(mine["AUROC"] - roc_auc_score(check_labels, check_scores)) < 1e-9
 print("fast metrics match scikit-learn")
 
 
-# =====================================================================================
-# New for the demo: train one split, save the models, export a small data sample
-# =====================================================================================
+# ---- demo models ----
 OUT_DIR = Path(args.out_dir)
 MODELS_DIR, DEMO_DATA_DIR = OUT_DIR / "models", OUT_DIR / "data"
 MODELS_DIR.mkdir(exist_ok=True)
@@ -631,7 +619,7 @@ test = split["test"]
 print(f"train pairs {len(train['y']):,} ({train['y'].mean():.1%} bound), "
       f"valid pairs {len(valid['y']):,}, test pairs {len(test['y']):,}", flush=True)
 
-# ---- M0, M1, M2, M3 (same as fit_all_models in notebook cell 100) ----
+# M0-M3, same as fit_all_models in notebook cell 100
 scores = {"M0 base rate": np.full(len(test["y"]), split["train_bound_rate"], dtype=np.float32)}
 m1 = fit_logistic_regression(dnase_features(train), train["y"])
 scores["M1 openness"] = m1.predict_proba(dnase_features(test))[:, 1]
@@ -639,7 +627,7 @@ m2 = fit_logistic_regression(openness_and_motif_features(train), train["y"])
 scores["M2 openness+motif"] = m2.predict_proba(openness_and_motif_features(test))[:, 1]
 scores["M3 other-cells average"] = other_cells_average(test, split["training_cells"])
 
-# ---- CNNs: one seed each (the full notebook averages three) ----
+# CNNs, one seed each (the full notebook uses three)
 CNN_MODELS = [("M1b CNN openness", "openness", "m1b_cnn_openness.pt"),
               ("M4 CNN sequence", "sequence", "m4_cnn_sequence.pt"),
               ("M5 CNN sequence+openness", "both", "m5_cnn_sequence_openness.pt")]
@@ -655,14 +643,14 @@ for model_name, inputs, file_name in CNN_MODELS:
                 "validation AUPRC": round(best_valid, 4), "minutes": round((time.time() - start_time) / 60, 1)})
     print(log[-1], flush=True)
 
-# ---- M5b: fuse M1b and M4 logits with a logistic regression fitted on validation pairs ----
+# M5b: logistic regression on the M1b and M4 logits, fit on the validation pairs
 to_logit = lambda p: np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
 fusion_names = ["M1b CNN openness", "M4 CNN sequence"]
 fusion = LogisticRegression(max_iter=1000).fit(np.column_stack([to_logit(valid_scores[m]) for m in fusion_names]), valid["y"])
 scores["M5b fusion M1b+M4"] = fusion.predict_proba(np.column_stack([to_logit(scores[m]) for m in fusion_names]))[:, 1]
 pd.DataFrame(log).to_csv(MODELS_DIR / "training_log.csv", index=False)
 
-# ---- score every model on the full test set (same groups as notebook cell 113) ----
+# evaluate on the full test set (same bin groups as notebook cell 113)
 training_columns = [CELL_TYPES.index(c) for c in split["training_cells"]]
 groups = {"all bins": np.ones(len(test["y"]), dtype=bool),
           "open bins only": bin_is_open[test["bin"], test["cell"]],
@@ -673,7 +661,7 @@ metrics = pd.DataFrame(rows)
 metrics.to_csv(MODELS_DIR / "full_test_metrics.csv", index=False)
 print(metrics.pivot(index="model", columns="group", values="AUPRC").round(3), flush=True)
 
-# ---- the linear models, stored as plain numbers (no pickle, so any sklearn version can read them) ----
+# save linear models as JSON instead of pickle so the demo doesn't depend on the sklearn version
 def logistic_parameters(pipeline):
     scaler, regression = pipeline.named_steps["standardscaler"], pipeline.named_steps["logisticregression"]
     return {"mean": scaler.mean_.tolist(), "scale": scaler.scale_.tolist(),
@@ -692,7 +680,7 @@ linear_models = {
 }
 (MODELS_DIR / "linear_models.json").write_text(json.dumps(linear_models, indent=2))
 
-# ---- demo sample 1: ~2,000 chr21 test windows in HepG2 ----
+# sample 1: 2,000 chr21 test windows in HepG2
 export_rng = np.random.default_rng(SEED)
 held_out_id = CELL_TYPES.index(HELD_OUT)
 on_chr21 = bin_chrom_id[test["bin"]] == ALL_CHROMS.index("chr21")
@@ -707,38 +695,38 @@ window_starts = bin_global_start[ex_bins] + BIN_SIZE // 2 - WINDOW_SIZE // 2
 steps = window_starts[:, None] // DNASE_RESOLUTION + np.arange(WINDOW_SIZE // DNASE_RESOLUTION)
 np.savez_compressed(
     DEMO_DATA_DIR / "demo_examples.npz",
-    sequence=genome[window_starts[:, None] + np.arange(WINDOW_SIZE)],          # (n, 1000) letter codes A0 C1 G2 T3 N4
-    openness=dnase_track[held_out_id][steps],                                   # (n, 100) HepG2 openness, 10-letter steps
-    label=test["y"][chosen].astype(np.int8),                                     # 1 bound / 0 unbound in HepG2
-    is_open=test_open[chosen],                                                   # inside a HepG2 DNase peak
-    labels_all_cells=bin_labels[ex_bins],                                        # (n, 6) labels in every cell type (for M3)
-    bin_start=bin_start[ex_bins],                                                # chr21 coordinate of the 200-letter bin
+    sequence=genome[window_starts[:, None] + np.arange(WINDOW_SIZE)],          # (n, 1000), A=0 C=1 G=2 T=3 N=4
+    openness=dnase_track[held_out_id][steps],                                   # (n, 100) HepG2 DNase, 10 bp steps
+    label=test["y"][chosen].astype(np.int8),
+    is_open=test_open[chosen],                                                   # in a HepG2 DNase peak
+    labels_all_cells=bin_labels[ex_bins],                                        # (n, 6), needed for M3
+    bin_start=bin_start[ex_bins],
     full_test_prevalence=np.float32(test["y"][on_chr21].mean()),
     cell_types=np.array(CELL_TYPES), jund_counts=jund_counts)
 
-# ---- demo sample 2: a contiguous 60-kb stretch of chr21 for a genome-browser view ----
+# sample 2: a 60 kb region of chr21 for the region plot
 chr21_id = ALL_CHROMS.index("chr21")
 chr21_bins = np.where(bin_chrom_id == chr21_id)[0]
 n_bound_here = (bin_labels[chr21_bins] == 1).sum(1)
 REGION = 60_000
 best_start, best_score = None, -1
-for b in chr21_bins[(bin_labels[chr21_bins, held_out_id] == 1)][::20]:          # candidate centres on HepG2 sites
+for b in chr21_bins[(bin_labels[chr21_bins, held_out_id] == 1)][::20]:
     lo = bin_start[b] - REGION // 2
     inside = chr21_bins[(bin_start[chr21_bins] >= lo) & (bin_start[chr21_bins] < lo + REGION)]
     hep = (bin_labels[inside, held_out_id] == 1).sum()
     other_only = ((bin_labels[inside] == 1).any(1) & (bin_labels[inside, held_out_id] != 1)).sum()
-    score = min(hep, 60) + min(other_only, 60)                                    # some HepG2 sites + some elsewhere
+    score = min(hep, 60) + min(other_only, 60)                                    # want sites in HepG2 and in other cells
     if score > best_score and len(inside) > 0.9 * REGION / BIN_STRIDE:
         best_start, best_score = lo, score
 region_start = best_start // 1000 * 1000
 region_bins = chr21_bins[(bin_start[chr21_bins] >= region_start) & (bin_start[chr21_bins] < region_start + REGION)]
-g0 = chrom_offset["chr21"] + region_start - WINDOW_SIZE // 2                     # global start incl. a half-window margin
+g0 = chrom_offset["chr21"] + region_start - WINDOW_SIZE // 2                     # 500 bp margin on each side
 g1 = g0 + REGION + WINDOW_SIZE
 np.savez_compressed(
     DEMO_DATA_DIR / "demo_region.npz",
     chrom="chr21", region_start=region_start, margin=WINDOW_SIZE // 2,
-    sequence=genome[g0:g1],                                                      # letters, with 500-letter margins
-    openness=dnase_track[:, g0 // DNASE_RESOLUTION: g1 // DNASE_RESOLUTION],    # (6, steps) all cell types
+    sequence=genome[g0:g1],
+    openness=dnase_track[:, g0 // DNASE_RESOLUTION: g1 // DNASE_RESOLUTION],    # all 6 cell types
     bin_start=bin_start[region_bins], labels=bin_labels[region_bins], is_open=bin_is_open[region_bins],
     cell_types=np.array(CELL_TYPES))
 print(f"region chr21:{region_start:,}-{region_start + REGION:,} exported; done", flush=True)

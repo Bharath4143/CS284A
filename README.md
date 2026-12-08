@@ -1,74 +1,66 @@
-# Bound or Just Open? Predicting JUND binding in a cell type a model has never seen
+# CS284A: Predicting JUND binding across unseen chromosomes and cell types
 
-The protein JUND binds DNA at places that differ between cell types, mostly where the DNA is **open** and contains JUND's word `TGA(C/G)TCA`. Using public ENCODE data for six human cell types, we train models on five cell types and test them on the sixth, on chromosomes they never saw. We ask how much of the prediction comes from DNA openness and how much from reading the DNA letters. The model ladder runs from logistic regressions on openness (M1, M2) to CNNs on openness (M1b), on sequence (M4) and on both (M5), plus a fusion of M1b and M4 (M5b).
+Group 10 final project for CS 184A/284A (Fall 2026).
 
-**Main finding:** in a new cell type, openness carries most of the signal. Among open regions, the DNA letters add clearly and reliably (M5 vs M1b: +0.085 AUPRC on open bins, 95% CI [0.074, 0.097]). The sequence CNN rediscovers JUND's motif on its own.
+JUND is a transcription factor that binds different sites in different cell types, mostly where the DNA is open and contains its motif `TGA(C/G)TCA`. We use ENCODE data for six cell types (GM12878, K562, HepG2, H1, HeLa-S3, MCF-7), train on five, and test on the sixth on chromosomes that were held out (8 and 21). We compare logistic regression baselines on openness (M1, M2), CNNs on openness (M1b), sequence (M4) and both (M5), and a late fusion of M1b and M4 (M5b).
 
-## Quick start
+Main result: in a new cell type most of the signal comes from openness. Sequence only helps within open regions (M5 vs M1b on open bins: +0.085 AUPRC, 95% CI [0.074, 0.097]).
+
+## Running the demo
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook project.ipynb      # or: jupyter nbconvert --to notebook --execute project.ipynb
+jupyter notebook project.ipynb
 ```
 
-`project.ipynb` runs in about 15 seconds on a laptop CPU. No GPU or downloads are needed.
+`project.ipynb` takes about 15 seconds on a CPU and doesn't need a GPU or any downloads.
 
 ## Files
 
 | File | Description |
 |---|---|
-| `README.md` | This file: project summary and a one-line description of every file. |
-| `project.ipynb` | Demo notebook: loads the trained models and sample data, predicts JUND binding in a held-out cell type, shows where the models succeed and fail, and summarises the full results. |
-| `project.html` | `project.ipynb` exported to HTML with the outputs of all cells. |
-| `requirements.txt` | Python packages (and tested versions) for the demo and for the offline training code. |
-| `.gitignore` | Keeps caches and the ~5 GB of full-scale downloads out of the repository. |
-| `data/demo_examples.npz` | 2,000 sample windows from chromosome 21 in HepG2 (unseen DNA, unseen cell type): 1,000 DNA letters, HepG2 openness, and true labels in all six cell types, plus JUND's JASPAR motif counts. |
-| `data/demo_region.npz` | A contiguous 60-kb stretch of chromosome 21 (letters, openness in all six cell types, bound/open labels per bin) for the genome-browser figure. |
-| `models/m1b_cnn_openness.pt` | Weights of M1b, the CNN that sees only openness (trained with HepG2 held out). |
-| `models/m4_cnn_sequence.pt` | Weights of M4, the CNN that sees only DNA letters (trained with HepG2 held out). |
-| `models/m5_cnn_sequence_openness.pt` | Weights of M5, the CNN that sees DNA letters and openness (trained with HepG2 held out). |
-| `models/linear_models.json` | M0 base rate, M1 and M2 logistic regressions, and M5b fusion weights, stored as plain numbers, plus the settings used. |
-| `models/training_log.csv` | Epochs run, best epoch and validation AUPRC for each of the three demo CNNs. |
-| `models/full_test_metrics.csv` | AUPRC, AUROC and recall at 10/25/50% FDR of every demo model on the full HepG2 test set (all of chromosomes 8 and 21, about 3.4 million pairs). |
-| `results/all_results.csv` | Full-run results: every model × split (R1, R2, six R3 rounds) × bin group, with AUPRC, AUROC, recall at FDR and prevalence. |
-| `results/seed_results.csv` | Full-run AUPRC of each CNN for each of its 3 training seeds. |
-| `results/alphagenome_chr21.csv` | Full-run AUPRC of AlphaGenome (M6, reference only) and our R2 models on the chromosome-21 test pairs of each cell type. |
-| `results/bootstrap_comparisons.csv` | Full-run model comparisons with 95% block-bootstrap intervals (1,000 resamples of 1-Mb genome blocks). |
-| `src/jund_project_full.ipynb` | The full analysis: downloads the data, builds the whole-genome dataset, trains all models on all splits (72 CNNs), evaluates, bootstraps and interprets them (about 6.5 h on a GPU). |
-| `src/jund_project_full_executed.ipynb` | The same full analysis with all cell outputs from the final run (tables, figures, training logs); its AlphaGenome (M6) scores use predictions fetched beforehand with `src/alphagenome_predict.py`. |
-| `src/jund_project_full.py` | The same full analysis exported as a plain Python script. |
-| `src/train_demo_models.py` | Offline script that re-runs the full pipeline for the HepG2-held-out split only, saves the models in `models/`, and exports the sample data in `data/` (about 25 min on a GPU). |
-| `src/jund_models.py` | Model definition and helper functions (inputs, strand averaging, features, motif scan, mutagenesis, metrics) imported by `project.ipynb`. |
-| `src/alphagenome_predict.py` | Fetches AlphaGenome's JUND ChIP-seq predictions on chromosome 21 (model M6, a reference point) through the AlphaGenome API. |
+| `README.md` | This file. |
+| `project.ipynb` | Demo notebook: loads the trained models and sample data, makes predictions in a held-out cell type (HepG2), looks at errors, and shows the results of the full run. |
+| `project.html` | HTML export of `project.ipynb` with all outputs. |
+| `requirements.txt` | Python packages needed for the demo and for the training code. |
+| `.gitignore` | Ignores caches and the full downloaded data (~5 GB). |
+| `data/demo_examples.npz` | 2,000 windows from chr21 in HepG2: sequence, HepG2 DNase signal, labels in all six cell types, and the JASPAR JUND motif. |
+| `data/demo_region.npz` | A 60 kb region of chr21 with sequence, DNase signal in all six cell types and labels, used for the region plot. |
+| `models/m1b_cnn_openness.pt` | M1b weights (CNN on openness only), trained with HepG2 held out. |
+| `models/m4_cnn_sequence.pt` | M4 weights (CNN on sequence only), trained with HepG2 held out. |
+| `models/m5_cnn_sequence_openness.pt` | M5 weights (CNN on sequence + openness), trained with HepG2 held out. |
+| `models/linear_models.json` | M0 base rate, M1/M2 logistic regression coefficients, M5b fusion weights and the settings used. |
+| `models/training_log.csv` | Epochs, best epoch and validation AUPRC for the three demo CNNs. |
+| `models/full_test_metrics.csv` | Scores of the demo models on the full HepG2 test set (chr8 + chr21, about 3.4 million pairs). |
+| `results/all_results.csv` | Full run: AUPRC, AUROC, recall at fixed FDR and prevalence for every model, split and bin group. |
+| `results/seed_results.csv` | Full run: AUPRC of each CNN for each of the 3 seeds. |
+| `results/alphagenome_chr21.csv` | Full run: AlphaGenome (M6) vs our R2 models on the chr21 test pairs of each cell type. |
+| `results/bootstrap_comparisons.csv` | Full run: model comparisons with 95% block bootstrap intervals. |
+| `src/jund_project_full.ipynb` | Full analysis: downloads the data, builds the dataset, trains all models on all splits, evaluation, bootstrap and interpretation (~6.5 h on a GPU). |
+| `src/jund_project_full_executed.ipynb` | The full analysis notebook with outputs from our final run. |
+| `src/jund_project_full.py` | The full analysis as a plain Python script. |
+| `src/train_demo_models.py` | Retrains the HepG2-held-out split only, saves the models to `models/` and the sample data to `data/` (~25 min on a GPU). |
+| `src/jund_models.py` | CNN definition and helper functions used by `project.ipynb`. |
+| `src/alphagenome_predict.py` | Gets AlphaGenome JUND predictions for chr21 from the AlphaGenome API (M6). |
 
-## How the demo models were made
+## Demo models
 
-The full notebook does not save its models. `src/train_demo_models.py` copies its data and model code cell for cell. It retrains one round of the main experiment (R3):
+The full notebook doesn't save its trained models, so `src/train_demo_models.py` reruns the same code for one R3 split: train on GM12878, K562, H1, HeLa-S3 and MCF-7 (all chromosomes except 8, 9, 21), validate on chr9, test on chr8 and chr21 in HepG2. The CNNs are trained with one seed instead of three. Results on the full HepG2 test set (AUPRC, all bins) are close to the full run:
 
-- **Train:** chromosomes 1–22 and X except 8, 9 and 21, in GM12878, K562, H1, HeLa-S3 and MCF-7.
-- **Validate:** chromosome 9 in the same five cell types.
-- **Test:** chromosomes 8 and 21 in **HepG2**.
-
-Each CNN is trained with one seed; the full run averages three. The demo models closely reproduce the full run's HepG2 numbers:
-
-| Full HepG2 test set, all bins | M1 | M1b | M2 | M4 | M5 | M5b |
+| | M1 | M1b | M2 | M4 | M5 | M5b |
 |---|---|---|---|---|---|---|
-| Demo models (1 seed) | 0.278 | 0.309 | 0.336 | 0.170 | 0.407 | 0.392 |
-| Full run (3 seeds averaged) | 0.278 | 0.315 | 0.336 | 0.179 | 0.412 | 0.401 |
+| demo models (1 seed) | 0.278 | 0.309 | 0.336 | 0.170 | 0.407 | 0.392 |
+| full run (3 seeds) | 0.278 | 0.315 | 0.336 | 0.179 | 0.412 | 0.401 |
 
-To rebuild them, download the data with `src/jund_project_full.ipynb` (or let the script download it), then run:
+To retrain them (needs the full data, ~15 GB RAM and a GPU):
 
 ```bash
 python src/train_demo_models.py --data-dir data_full --out-dir .
 ```
 
-## Data sources
+## Data
 
-All data are public:
-
-- **JUND ChIP-seq and DNase-seq** from [ENCODE](https://www.encodeproject.org), GRCh38. The accession numbers are listed in `src/jund_project_full.ipynb`, Section 1.
-- **hg38 genome sequence** from UCSC.
-- **hg38 blacklist v2** from the Boyle lab.
-- **JUND motif:** JASPAR 2024, MA0491.3.
-
-The demo data are small extracts of these files, about 0.6 MB in total.
+- JUND ChIP-seq and DNase-seq from [ENCODE](https://www.encodeproject.org) (GRCh38); accession numbers are in `src/jund_project_full.ipynb`, section 1
+- hg38 genome from UCSC
+- hg38 blacklist v2 (Boyle lab)
+- JUND motif MA0491.3 from JASPAR 2024

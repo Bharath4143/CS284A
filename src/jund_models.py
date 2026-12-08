@@ -1,8 +1,7 @@
-"""Model definitions and helpers used by project.ipynb.
+"""Model and helper functions for project.ipynb.
 
-Everything here is copied from (or is a small, data-file-based version of) the code in
-src/jund_project_full.ipynb, so the demo uses the same models the full analysis trained.
-The models themselves are trained offline by src/train_demo_models.py.
+Mostly taken from src/jund_project_full.ipynb, changed to work on the saved sample data
+instead of the full genome. The models are trained by src/train_demo_models.py.
 """
 import json
 from pathlib import Path
@@ -12,9 +11,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-WINDOW_SIZE = 1000        # letters the model sees around each 200-letter bin
+WINDOW_SIZE = 1000        # bp around each 200 bp bin
 BIN_SIZE = 200
-DNASE_RESOLUTION = 10     # openness is stored in steps of 10 letters
+DNASE_RESOLUTION = 10     # DNase signal is stored in 10 bp steps
 N_CHANNELS = {"sequence": 4, "openness": 1, "both": 5}
 CNN_FILES = {"M1b CNN openness": ("openness", "m1b_cnn_openness.pt"),
              "M4 CNN sequence": ("sequence", "m4_cnn_sequence.pt"),
@@ -22,7 +21,7 @@ CNN_FILES = {"M1b CNN openness": ("openness", "m1b_cnn_openness.pt"),
 
 
 class BindingCNN(nn.Module):
-    """The CNN shared by M1b, M4 and M5 (notebook Section 10.1); only the number of input rows differs."""
+    """CNN used for M1b, M4 and M5 (only the number of input channels changes)."""
 
     def __init__(self, n_input_channels, n_filters=128):
         super().__init__()
@@ -36,17 +35,17 @@ class BindingCNN(nn.Module):
     def forward(self, x):
         x = self.pool1(F.relu(self.conv1(x)))
         x = F.relu(self.conv2(x))
-        x = x.amax(dim=2)                         # global max-pool: strongest match anywhere
+        x = x.amax(dim=2)                         # global max pool
         x = F.relu(self.dense(self.dropout(x)))
         return self.output(x).squeeze(1)          # logit
 
 
 def make_inputs(sequence_codes, openness_steps, inputs="both"):
-    """Model input (batch, channels, 1000) from letter codes (batch, 1000) and openness (batch, 100)."""
+    """Build (batch, channels, 1000) input from base codes (batch, 1000) and DNase steps (batch, 100)."""
     parts = []
     if inputs in ("sequence", "both"):
         codes = torch.as_tensor(np.asarray(sequence_codes), dtype=torch.long)
-        parts.append(F.one_hot(codes, num_classes=5)[:, :, :4].float().permute(0, 2, 1))   # N -> all zeros
+        parts.append(F.one_hot(codes, num_classes=5)[:, :, :4].float().permute(0, 2, 1))   # N = all zeros
     if inputs in ("openness", "both"):
         openness = torch.as_tensor(np.asarray(openness_steps, dtype=np.float32))
         parts.append(openness.repeat_interleave(DNASE_RESOLUTION, dim=1).unsqueeze(1))
@@ -54,7 +53,7 @@ def make_inputs(sequence_codes, openness_steps, inputs="both"):
 
 
 def reverse_complement(x):
-    """The same window read from the other DNA strand."""
+    """Reverse complement of a batch of inputs."""
     if x.shape[1] == 1:
         return x.flip(dims=[2])
     other_strand = x[:, :4].flip(dims=[1, 2])
@@ -65,7 +64,7 @@ def reverse_complement(x):
 
 @torch.no_grad()
 def predict_cnn(model, sequence_codes, openness_steps, inputs, chunk=512):
-    """Probability of 'bound' for each window, averaged over both DNA strands."""
+    """Predicted probability for each window, averaging the logits of both strands."""
     model.eval()
     out = []
     for first in range(0, len(sequence_codes), chunk):
@@ -75,7 +74,7 @@ def predict_cnn(model, sequence_codes, openness_steps, inputs, chunk=512):
 
 
 def load_models(models_dir):
-    """The three CNNs and the linear models (M0, M1, M2, M5b) trained by src/train_demo_models.py."""
+    """Load the three CNNs and the linear model parameters."""
     models_dir = Path(models_dir)
     cnns = {}
     for name, (inputs, file_name) in CNN_FILES.items():
@@ -87,7 +86,7 @@ def load_models(models_dir):
 
 
 def dnase_features(openness_steps):
-    """M1's four openness numbers: mean / max over the bin (middle 200 letters) and over the window."""
+    """M1 features: mean and max DNase signal over the bin (middle 200 bp) and over the whole window."""
     o = np.asarray(openness_steps, dtype=np.float32)
     middle = o[:, 40:60]
     return np.stack([middle.mean(1), middle.max(1), o.mean(1), o.max(1)], axis=1)
@@ -95,7 +94,7 @@ def dnase_features(openness_steps):
 
 @torch.no_grad()
 def best_motif_score(sequence_codes, pwm):
-    """Best PWM match anywhere in each window, on either strand (a 1-D convolution + max)."""
+    """Best PWM score in each window on either strand."""
     forward = torch.tensor(pwm, dtype=torch.float32)[None]
     backward = forward.flip(dims=[1, 2])
     x = make_inputs(sequence_codes, None, inputs="sequence")
@@ -103,7 +102,7 @@ def best_motif_score(sequence_codes, pwm):
 
 
 def logistic_predict(params, features):
-    """StandardScaler + LogisticRegression, from the saved numbers."""
+    """Logistic regression prediction from saved scaler + coefficients."""
     z = (features - np.array(params["mean"])) / np.array(params["scale"])
     return 1 / (1 + np.exp(-(z @ np.array(params["coef"]) + params["intercept"])))
 
@@ -114,14 +113,14 @@ def to_logit(p):
 
 
 def jund_pwm(counts):
-    """Position weight matrix log2(p / 0.25) from JASPAR letter counts (notebook Section 9.2)."""
+    """log2(p / 0.25) PWM from JASPAR counts."""
     p = (counts + 0.25) / (counts + 0.25).sum(0)
     return np.log2(p / 0.25)
 
 
 @torch.no_grad()
 def mutation_importance(model, sequence_codes, openness_steps, inputs):
-    """In-silico mutagenesis: drop in logit when each letter is changed (mean of the 3 alternatives)."""
+    """In-silico mutagenesis: drop in logit at each position, averaged over the 3 possible mutations."""
     x = make_inputs(sequence_codes[None], None if openness_steps is None else openness_steps[None], inputs)
     reference = ((model(x) + model(reverse_complement(x))) / 2).item()
     current = x[0, :4].argmax(0)
@@ -142,7 +141,7 @@ def mutation_importance(model, sequence_codes, openness_steps, inputs):
 
 
 def ranking_metrics(labels, scores):
-    """AUPRC, AUROC and recall at 10% FDR (same definitions as notebook Section 11.1)."""
+    """AUPRC, AUROC and recall at 10% FDR (same as in the full notebook)."""
     order = np.argsort(-scores, kind="stable")
     s, y = scores[order], labels[order].astype(np.float64)
     tp, fp = np.cumsum(y), np.cumsum(1 - y)
