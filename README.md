@@ -34,6 +34,7 @@ jupyter notebook project.ipynb      # or: jupyter nbconvert --to notebook --exec
 | `results/seed_results.csv` | Full-run AUPRC of each CNN for each of its 3 training seeds. |
 | `results/bootstrap_comparisons.csv` | Full-run model comparisons with 95% block-bootstrap intervals (1,000 resamples of 1-Mb genome blocks). |
 | `src/jund_project_full.ipynb` | The full analysis: downloads the data, builds the whole-genome dataset, trains all models on all splits (72 CNNs), evaluates, bootstraps and interprets them (about 6.5 h on a GPU). |
+| `src/jund_project_full_executed.ipynb` | The same full analysis with all cell outputs from the final run (tables, figures, training logs; AlphaGenome M6 was skipped in this run because no API key was set). |
 | `src/jund_project_full.py` | The same full analysis exported as a plain Python script. |
 | `src/train_demo_models.py` | Offline script that re-runs the full pipeline for the HepG2-held-out split only, saves the models in `models/`, and exports the sample data in `data/` (about 25 min on a GPU). |
 | `src/jund_models.py` | Model definition and helper functions (inputs, strand averaging, features, motif scan, mutagenesis, metrics) imported by `project.ipynb`. |
