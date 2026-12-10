@@ -8,6 +8,8 @@ Main result: in a new cell type most of the signal comes from openness. Sequence
 
 Slides from our final presentation: [`final_presentation.pdf`](final_presentation.pdf).
 
+Full analysis with all outputs from our final run: [`src/jund_project_full_executed.ipynb`](src/jund_project_full_executed.ipynb). The demo (`project.ipynb`) covers one held-out cell type only.
+
 ## Running the demo
 
 ```bash
