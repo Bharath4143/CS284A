@@ -6,6 +6,8 @@ JUND is a transcription factor that binds different sites in different cell type
 
 Main result: in a new cell type most of the signal comes from openness. Sequence only helps within open regions (M5 vs M1b on open bins: +0.085 AUPRC, 95% CI [0.074, 0.097]).
 
+Slides from our final presentation: [`final_presentation.pdf`](final_presentation.pdf).
+
 ## Running the demo
 
 ```bash
@@ -21,6 +23,7 @@ jupyter notebook project.ipynb
 | `README.md` | This file. |
 | `project.ipynb` | Demo notebook: loads the trained models and sample data, makes predictions in a held-out cell type (HepG2), looks at errors, and shows the results of the full run. |
 | `project.html` | HTML export of `project.ipynb` with all outputs. |
+| `final_presentation.pdf` | Slides from our final presentation. |
 | `requirements.txt` | Python packages needed for the demo and for the training code. |
 | `.gitignore` | Ignores caches and the full downloaded data (~5 GB). |
 | `data/demo_examples.npz` | 2,000 windows from chr21 in HepG2: sequence, HepG2 DNase signal, labels in all six cell types, and the JASPAR JUND motif. |
