@@ -15,6 +15,7 @@ pip install -r requirements.txt
 jupyter notebook project.ipynb
 ```
 
+The notebook runs on a CPU in about a minute (no GPU needed).
 
 ## Files
 
